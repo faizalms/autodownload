@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberCheck360 Download Test Page</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 700px; margin: 60px auto; padding: 0 24px; background: #f8fafc; color: #1e293b; }
+    h1 { font-size: 22px; margin-bottom: 6px; }
+    p.desc { color: #64748b; font-size: 14px; margin-bottom: 32px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+    .card h2 { font-size: 15px; margin: 0 0 8px; }
+    .card p { font-size: 13px; color: #64748b; margin: 0 0 16px; }
+    button { padding: 10px 20px; border: none; border-radius: 8px; background: #2563eb; color: #fff; cursor: pointer; font-size: 14px; font-weight: 600; }
+    button:hover { background: #1d4ed8; }
+    button.red { background: #dc2626; }
+    button.red:hover { background: #b91c1c; }
+    a.dl-link { display: inline-block; padding: 10px 20px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f1f5f9; color: #334155; text-decoration: none; font-size: 14px; font-weight: 500; }
+    a.dl-link:hover { background: #e2e8f0; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; margin-left: 6px; }
+    .badge.blob { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+    .badge.url { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .badge.auto { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    #status { margin-top: 12px; font-size: 13px; color: #059669; font-weight: 500; display: none; }
+  </style>
+</head>
+<body>
+  <h1>🛡️ CyberCheck360 — Download Detection Test Page</h1>
+  <p class="desc">Use this page to verify the extension intercepts downloads. Each button triggers a different download mechanism. The extension should show a warning before each download proceeds.</p>
+
+  <!-- Test 1: Auto Blob Download on page load -->
+  <div class="card">
+    <h2>Test 1 — Auto Blob Download on Page Load <span class="badge auto">AUTO</span> <span class="badge blob">blob:</span></h2>
+    <p>A blob: URL download is automatically triggered 2 seconds after this page loads. The CyberCheck360 overlay should appear and block it until you click "Allow Download".</p>
+    <p id="auto-status" style="color:#d97706;font-weight:600;font-size:13px;">⏳ Auto-download will trigger in 2 seconds…</p>
+  </div>
+
+  <!-- Test 2: Manual Blob Download -->
+  <div class="card">
+    <h2>Test 2 — Manual Blob: Download (JavaScript) <span class="badge blob">blob:</span></h2>
+    <p>Clicking the button creates a text file via <code>Blob + URL.createObjectURL()</code> and triggers an <code>&lt;a download&gt;</code> click. The extension should intercept this with its overlay.</p>
+    <button id="blob-btn">⬇️ Download Text File (blob:)</button>
+  </div>
+
+  <!-- Test 3: Manual Blob EXE Download -->
+  <div class="card">
+    <h2>Test 3 — Blob Executable Download <span class="badge blob">blob:</span></h2>
+    <p>Downloads a <code>.bat</code> file via blob — the extension should show an ⚠️ Executable warning badge.</p>
+    <button class="red" id="exe-btn">⬇️ Download Fake Script (.bat)</button>
+  </div>
+
+  <!-- Test 4: Direct URL download link -->
+  <div class="card">
+    <h2>Test 4 — Direct URL Download Link <span class="badge url">url</span></h2>
+    <p>A regular anchor link pointing to a <code>.zip</code> file URL. The extension's <code>chrome.downloads.onCreated</code> interceptor should catch this and redirect to the warning page.</p>
+    <a class="dl-link" href="https://github.com/nicehash/NiceHashQuickMiner/releases/download/v0.9.2.4/NiceHashQuickMiner_v0.9.2.4.zip" download>⬇️ Download Sample ZIP (url)</a>
+  </div>
+
+  <div id="status">✅ Download was allowed — file downloaded successfully.</div>
+
+  <script>
+    // Test 1: Auto blob download after 2s
+    (function autoDownload(){
+      setTimeout(function(){
+        const content = 'CyberCheck360 Auto-Download Test\nTimestamp: ' + new Date().toISOString() + '\nThis file was auto-downloaded by a webpage.\n';
+        const blob = new Blob([content], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'auto-download-test.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        document.getElementById('auto-status').textContent = '🚨 Auto-download triggered! Extension should have shown a warning.';
+        document.getElementById('auto-status').style.color = '#dc2626';
+      }, 2000);
+    })();
+
+    // Test 2: Manual text blob
+    document.getElementById('blob-btn').addEventListener('click', function(){
+      const content = 'CyberCheck360 Manual Blob Download Test\nTimestamp: ' + new Date().toISOString() + '\nIf you see this, the extension allowed the download.\n';
+      const blob = new Blob([content], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'manual-test-file.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    // Test 3: Executable blob
+    document.getElementById('exe-btn').addEventListener('click', function(){
+      const content = '@echo off\necho CyberCheck360 Executable Test\necho This is a fake test script - harmless\npause\n';
+      const blob = new Blob([content], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'test-script.bat';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
