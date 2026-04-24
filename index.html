@@ -59,19 +59,25 @@
   <div id="status">✅ Download was allowed — file downloaded successfully.</div>
 
   <script>
+    // Helper: create blob URL, keep it alive long enough for the user to click Allow
+    function triggerBlobDownload(content, mimeType, filename) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      // Revoke after 5 minutes — long enough for the user to see the warning and allow/deny
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 5 * 60 * 1000);
+    }
+
     // Test 1: Auto blob download after 2s
     (function autoDownload(){
       setTimeout(function(){
         const content = 'CyberCheck360 Auto-Download Test\nTimestamp: ' + new Date().toISOString() + '\nThis file was auto-downloaded by a webpage.\n';
-        const blob = new Blob([content], { type: 'text/plain' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'auto-download-test.txt';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        triggerBlobDownload(content, 'text/plain', 'auto-download-test.txt');
         document.getElementById('auto-status').textContent = '🚨 Auto-download triggered! Extension should have shown a warning.';
         document.getElementById('auto-status').style.color = '#dc2626';
       }, 2000);
@@ -80,29 +86,13 @@
     // Test 2: Manual text blob
     document.getElementById('blob-btn').addEventListener('click', function(){
       const content = 'CyberCheck360 Manual Blob Download Test\nTimestamp: ' + new Date().toISOString() + '\nIf you see this, the extension allowed the download.\n';
-      const blob = new Blob([content], { type: 'text/plain' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'manual-test-file.txt';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      triggerBlobDownload(content, 'text/plain', 'manual-test-file.txt');
     });
 
     // Test 3: Executable blob
     document.getElementById('exe-btn').addEventListener('click', function(){
       const content = '@echo off\necho CyberCheck360 Executable Test\necho This is a fake test script - harmless\npause\n';
-      const blob = new Blob([content], { type: 'application/octet-stream' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'test-script.bat';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      triggerBlobDownload(content, 'application/octet-stream', 'test-script.bat');
     });
   </script>
 </body>
